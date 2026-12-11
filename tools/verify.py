@@ -85,11 +85,25 @@ chk(cfg_port == int(spec["host_port"]),
 _cfg_noversion = {k: v for k, v in cfg.items() if k not in ("version", "low_version")}
 chk(not re.search(r"\d+\.\d+\.\d+\.\d+", json.dumps(_cfg_noversion, ensure_ascii=False)),
     "config.ini must not contain a hardcoded IP")
-for key in ("help", "official", "Official"):
+# help must be a rendered, anonymously reachable page. GitHub Blob/Tree/Raw
+# URLs are source-browsing pages and are rejected by the store (P2/C3).
+_help = str(cfg.get("help") or "")
+chk(_help.startswith("https://"),
+    f"help must be an https URL, got {_help!r}")
+chk(not re.search(r"https://(?:www\.)?github\.com/[^/]+/[^/]+/(?:blob|tree|raw)/", _help),
+    "help must not point at a GitHub blob/tree/raw source-browsing page")
+# C1: official must be the upstream project, never the maintainer's mirror.
+for key in ("official", "Official"):
     v = cfg.get(key)
     if v:
-        chk(v.startswith("https://github.com/"),
-            f"{key} must be a github.com URL (the link checker performs an HTTP GET)")
+        chk(v.rstrip("/") == "https://codeberg.org/mrmn/PdfDing",
+            f"{key} must point at the upstream project "
+            f"https://codeberg.org/mrmn/PdfDing, got {v!r}")
+# C2: the md5 field must be populated by the build pipeline. The build fills it
+# with the canonical package-payload digest (a tarball cannot contain its own
+# checksum, see scripts/build.sh and README.md).
+chk(re.fullmatch(r"[0-9a-f]{32}", str(cfg.get("md5") or "")) is not None,
+    "config.ini md5 must be a populated 32-hex digest (filled by scripts/build.sh)")
 
 # ---- lang -------------------------------------------------------------------
 lang = (stage / f"{appid}.lang").read_text(encoding="utf-8")

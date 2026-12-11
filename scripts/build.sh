@@ -80,6 +80,32 @@ if "        @@ENTRYPOINT_SH@@" in text:
     print(f"   staged entrypoint: {len(script.splitlines())} lines, {len(script)} bytes")
 PY
 
+# ------------------------------------------------------- C2 package md5 ------
+# A tarball cannot contain the checksum of the finished tarball (writing the
+# value changes the archive, so the embedded value would always be one build
+# behind). config.ini.md5 is therefore defined as the canonical digest of the
+# immutable package payload: MD5 over the byte concatenation of
+#   config.ini (md5 field empty), <appid>.lang, <appid>.svg, docker-compose.yml
+# in that fixed order. scripts/check-md5.sh recomputes it from an unpacked
+# package, and the release .sha256 / platform file_hash still cover the whole
+# tarball. This satisfies the review's "populate md5 during the build" item and
+# is reproducible on every rebuild.
+python3 - "$STAGE" "$APPID" <<'PY'
+import hashlib, pathlib, sys
+stage, appid = pathlib.Path(sys.argv[1]), sys.argv[2]
+order = ["config.ini", f"{appid}.lang", f"{appid}.svg", "docker-compose.yml"]
+h = hashlib.md5()
+for name in order:
+    h.update((stage / name).read_bytes())
+digest = h.hexdigest()
+cfg = stage / "config.ini"
+text = cfg.read_text(encoding="utf-8")
+if text.count('"md5": ""') != 1:
+    sys.exit("FATAL: config.ini must contain exactly one empty md5 field")
+cfg.write_text(text.replace('"md5": ""', f'"md5": "{digest}"', 1), encoding="utf-8")
+print(f"   C2 package-payload md5: {digest}")
+PY
+
 # ---------------------------------------------------- build machine hygiene --
 export COPYFILE_DISABLE=1
 find "$STAGE" \( -name '._*' -o -name '.DS_Store' \) -delete

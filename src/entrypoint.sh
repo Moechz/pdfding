@@ -33,5 +33,5 @@ find "$DATA_DIR/db" -maxdepth 1 -type f -exec chmod 600 {} + 2>/dev/null || true
 
 export SECRET_KEY="$(cat "$SECRET_FILE")"
 
-# Upstream 1.15.0 runs ./entrypoint.sh (1.7.2 used ./bootstrap.sh).
+# Upstream 1.15.1 runs ./entrypoint.sh (1.7.2 used ./bootstrap.sh).
 exec ./entrypoint.sh

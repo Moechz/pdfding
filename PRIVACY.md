@@ -1,14 +1,15 @@
-# Privacy Policy — Pdfding for TerraMaster TOS (`pdfdingdocker`)
+# Privacy Policy — Pdfding PDF Manager for TerraMaster TOS (`pdfdingdocker`)
 
-**Package version:** 1.15.0-1 (upstream PdfDing 1.15.0)
-**Last updated:** 25 November 2026
+**Package version:** 1.15.1-1 (upstream PdfDing 1.15.1)
+**Last updated:** 11 December 2026
 **Data controller / contact:** Moechz — moechz@163.com
-**Public copy of this policy:** <https://github.com/Moechz/pdfding/blob/main/PRIVACY.md>
+**Public rendered copy:** <https://moechz.github.io/pdfding/privacy.html>
 
 This policy covers the TOS application `pdfdingdocker` (the “app”) and the packaging
-around it. It is part of the App Center submission and is also linked from the App
-Center **Help** button (`config.ini` → `help`). The app is self-hosted: it runs on
-**your** NAS and the developer neither receives nor has access to your data.
+around it. It is part of the App Center submission. The App Center **Help** button
+opens the rendered help site <https://moechz.github.io/pdfding/>, which links to this
+page. The app is self-hosted: it runs on **your** NAS and the developer neither
+receives nor has access to your data.
 
 ## 1. Summary
 
@@ -22,7 +23,10 @@ Center **Help** button (`config.ini` → `help`). The app is self-hosted: it run
   mirror at install/update time.
 - Data is stored in `/Volume1/DockerAppData/pdfdingdocker/` and can be exported or
   deleted at any time, including with the in-app account deletion and the local
-  administrator commands described in §5.
+  administrator commands described in §4.
+- Accounts are usable immediately after registration. E-mail confirmation is
+  **optional**; no SMTP server is configured in this package, so password-reset e-mail
+  is not delivered by default (use the local reset command in §4).
 
 ## 2. What data is stored
 
@@ -33,11 +37,11 @@ list is uploaded to the developer.
 |---|---|---|
 | Account data | e-mail address, password hash, optional TOTP/WebAuthn second factor, recovery codes, language and UI preferences | `/Volume1/DockerAppData/pdfdingdocker/db/db.sqlite3` |
 | PDF library | uploaded PDF files and their previews, file names, sizes, page count | `/Volume1/DockerAppData/pdfdingdocker/media/` |
-| PDF metadata | title, author, tags, collections, workspaces, starred/archived flags, reading position and reading time, confidence/progress values | database |
+| PDF metadata | title, author, tags, collections, workspaces, starred/archived flags, reading position and reading time, progress values | database |
 | Annotations | highlights, comments, drawings, text edits, signatures and exported annotation data | database / media |
 | Sharing | shared PDF or collection records, optional access password hash, expiry time and maximum-view counter | database |
 | Operational data | the Django `SECRET_KEY`, the task-queue database, migration state | `/Volume1/DockerAppData/pdfdingdocker/db/` |
-| Container logs | startup and migration messages written to stdout/stderr and kept by the Docker log driver | Docker-managed, not a file inside the data folder |
+| Container logs | startup and migration messages written to stdout/stderr, bounded by the `json-file` driver (10 MB × 3 files) | Docker-managed, not a file inside the data folder |
 
 The container’s own `/tmp` is ephemeral and disappears when the container is
 recreated. The app does not write logs, caches or uploads anywhere else on the NAS.
@@ -52,8 +56,8 @@ recreated. The app does not write logs, caches or uploads anywhere else on the N
 - **Uninstall:** the TOS uninstaller keeps `/Volume1/DockerAppData/pdfdingdocker/`
   unless you explicitly choose to delete the data. Removing the folder is the complete
   deletion.
-- **Logs:** kept by the Docker log driver until the container is removed or the Docker
-  log rotation policy you configured discards them. The app keeps no separate log files.
+- **Logs:** kept by the Docker `json-file` driver, capped at 10 MB per file and three
+  files, and removed with the container.
 - **Backups:** if you create backups yourself, they are outside the app and outside this
   policy; delete them separately.
 
@@ -81,11 +85,14 @@ user data). No data leaves the NAS to use them.
   image itself declares `USER nonroot`; the compose file also pins `user: "1000:1000"`.
 - No `privileged`, no `network_mode: host`, no `cap_add`, no Docker socket and only one
   published port.
+- Resource limits: 512 MB memory, 1 CPU, 256 PIDs. Log rotation: 10 MB × 3 files.
 - The data directories are restricted to **0700** and the database files to **0600** at
-  every start (review item **S11**); the generated `SECRET_KEY` is `0600`.
-- The image is pinned to a fixed version tag (`mrmn/pdfding:v1.15.0`); the
-  multi-architecture index digest is recorded in `NOTICE.md`. The package is rebuilt
-  when upstream ships security fixes.
+  every start; the generated `SECRET_KEY` is `0600`.
+- The image is pinned to a fixed version tag (`mrmn/pdfding:v1.15.1`, index digest
+  `sha256:d1f301ed254f7bf82cbb2c8f0320ed483a16863d441587a82f94a8bd68fa7a6b`). The package
+  is rebuilt when upstream ships security fixes. The image base layer still reports
+  Alpine 3.24.3; the inherited vulnerability state is documented honestly in
+  `NOTICE.md` and is not claimed as fixed.
 - Passwords are stored as Django password hashes. Optional TOTP/WebAuthn two-factor
   authentication is available.
 - TOS opens the app over **plain HTTP** on the LAN. The session and CSRF cookies are
@@ -106,7 +113,7 @@ lists every endpoint the app can contact, what is sent and where it goes.
 | `registry-1.docker.io`, `auth.docker.io` (Docker Hub) or the registry mirror configured in DockerEngine | Install and image update only | Anonymous image-layer request. No PDFs, accounts or metadata. | Docker Hub, US, or the mirror you configured |
 | Your NAS web UI (`http://<NAS-IP>:8056/`) | Every use | PDFs and metadata stay on the NAS. The browser connects directly to your NAS. | Your own NAS / LAN |
 | Optional OIDC identity provider | Only if an administrator sets `OIDC_ENABLE=TRUE` and configures a provider | Authorisation request (client ID, redirect URI, state, nonce) and the provider’s `sub`, e-mail and profile claims. No PDF content. | The provider you configure |
-| Optional SMTP server | Only if `EMAIL_BACKEND=SMTP` and `SMTP_*` are configured (not the default in this package) | Recipient e-mail address and the confirmation/reset link. No PDF content. | The mail provider you configure |
+| Optional SMTP server | Only if `EMAIL_BACKEND=SMTP` and the `SMTP_*` variables are configured (not the default in this package; see the help page) | Recipient e-mail address and the confirmation/reset link. No PDF content. | The mail provider you configure |
 | Shared PDF / collection links | When you create and share a link | The recipient’s browser opens your NAS URL directly. The developer is not involved. | Your own NAS / the recipient’s browser |
 | OCR, AI, translation or cloud-conversion service | **Never** | The app contains no OCR or AI feature and makes no such request. | — |
 | Analytics, advertising, CDN, update check | **Never** | No analytics SDK, no external font/CDN, no version check. Assets are bundled in the image. | — |
@@ -118,11 +125,12 @@ The app is a self-hosted document utility and is not directed at children.
 ## 8. Changes
 
 Material changes are published in this file, reflected in the “Last updated” date and,
-when relevant, in the app’s changelog and release notes.
+when relevant, in the app’s changelog and release notes. The rendered copy at
+<https://moechz.github.io/pdfding/privacy.html> is generated from this file.
 
 ## 9. Contact
 
 Moechz — **moechz@163.com**
 
 Public policy URL:
-<https://github.com/Moechz/pdfding/blob/main/PRIVACY.md>
+<https://moechz.github.io/pdfding/privacy.html>

@@ -2,6 +2,57 @@
 
 All notable user-visible changes to the Pdfding TOS application package.
 
+## 1.15.1-1 — 2026-12-11
+
+Review remediation for [Pdfding] 1.15.0-1 (x86_64 and aarch64). The full review body
+contained blocking items outside the C1/C2/C3 list: **P2, P3, S1, S2, S3, F1, F2, F3**
+and **H3** on aarch64. All of them are answered here, one row per item.
+
+### Changed
+- **T1 / upstream:** upgraded `mrmn/pdfding:v1.15.0` → `v1.15.1`, the newest upstream
+  release (2026-12-01). The multi-arch index digest is
+  `sha256:d1f301ed…68fa7a6b`; the database and media volume paths are unchanged and
+  migrations run automatically.
+- **P3 / H3 — duplicate display name.** The listing is now **Pdfding PDF Manager**
+  instead of “Pdfding”. Three applications used the bare name (limit two:
+  `pdfding-extra-tnas`, `pdfding-extra-tnas-arm64`, `pdfdingdocker`); the app id stays
+  `pdfdingdocker`, and every language block and the metadata were updated.
+- **C1 — official URL.** `config.ini.official` and `tosapp.json.official` now point at
+  the upstream <https://codeberg.org/mrmn/PdfDing> instead of the maintainer mirror.
+  The duplicate `Official` key was removed.
+
+### Fixed
+- **P2 / C3 — help link.** The help target is now the rendered GitHub Pages document
+  **<https://moechz.github.io/pdfding/>** (source `docs/index.md`), with the privacy
+  policy at <https://moechz.github.io/pdfding/privacy.html>. It is not a
+  `github.com/.../blob|tree|raw/` source-browsing page. Both `src/config.ini` and
+  `tosapp.json` were changed and the built package was unpacked to confirm the value.
+- **C2 — md5.** `config.ini.md5` is populated by `scripts/build.sh` with a reproducible
+  package-payload digest (see README “C2 package md5”); `scripts/check-md5.sh`
+  recomputes it from a built package and `tools/verify.py` rejects an empty value.
+- **S1 — base-image HIGH findings.** The image is the latest upstream release, but its
+  base layer is still Alpine 3.24.3 (`/etc/alpine-release` extracted from the image).
+  The inherited findings are documented in `NOTICE.md` §3 together with the follow-up
+  plan and are **not claimed as fixed**.
+- **S2 — resource limits.** Added `mem_limit: 512m`, `cpus: 1.0` and
+  `pids_limit: 256`; `config.ini.low_memory` is 512.
+- **S3 — log rotation.** Added `logging.driver: json-file` with `max-size: 10m` and
+  `max-file: "3"`.
+- **F1 — SMTP.** Documented the optional `EMAIL_BACKEND=SMTP` / `SMTP_*` settings in
+  the help page and a commented block in the compose file, and state clearly that
+  registration works without e-mail confirmation (upstream defaults it to optional).
+- **F2 — zh-cn release note.** The `zh-cn` and `zh-hk` release notes are now Chinese;
+  the old English text was removed.
+- **F3 — collection field.** Documented in the help page and the **Important** field
+  that the upload form pre-selects the current collection, has no empty option, and
+  therefore requires selecting a collection (upstream design).
+
+### Added
+- `docs/index.md` and `docs/privacy.md` — the rendered help and privacy site.
+- `test/smoke.sh` — functional probe: home page, signup, upload through the real form
+  and list verification.
+- `scripts/check-md5.sh` — C2 digest verifier.
+
 ## 1.15.0-1 — 2026-11-25
 
 Review remediation for [Pdfding] 1.7.2-3 (x86_64) with blocking items F5 and S11,
@@ -26,9 +77,10 @@ plus C3 and C7, and an upstream upgrade (T1).
   as uid 1000.
 
 ### Documentation
-- **C3:** added the privacy policy link to the App Center Help field
-  (`https://github.com/Moechz/pdfding/blob/main/PRIVACY.md`) and rewrote
-  `PRIVACY.md` for the features and data flows actually delivered.
+- **C3:** added a privacy policy link to the App Center Help field and rewrote
+  `PRIVACY.md` for the features and data flows actually delivered. That first Help
+  target was a GitHub source view, which review P2/C3 rejected in 1.15.0-1; 1.15.1-1
+  replaces it with the rendered GitHub Pages site.
 - **C7:** documented the access, export, correction and deletion channels, including
   account self-deletion and the local administrator password-reset command used
   because no SMTP backend is configured.

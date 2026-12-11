@@ -1,7 +1,7 @@
 # ===========================================================================
 # Pdfding for TerraMaster TOS 7 (Docker application)
 # ===========================================================================
-# Upstream image : mrmn/pdfding:v1.15.0 (Docker Hub, used unmodified)
+# Upstream image : mrmn/pdfding:v1.15.1 (Docker Hub, used unmodified)
 #
 # Ports   : host 8056 -> container 8000. The host port is in the
 #           TOS-recommended 8000-19999 range and is not one of the reserved
@@ -32,10 +32,13 @@
 
 services:
   pdfdingdocker:
-    image: mrmn/pdfding:v1.15.0
+    image: mrmn/pdfding:v1.15.1
     container_name: pdfdingdocker
     restart: unless-stopped
     user: "1000:1000"
+    mem_limit: 512m
+    cpus: 1.0
+    pids_limit: 256
     entrypoint: ["/bin/sh", "-c"]
     command:
       - |
@@ -48,6 +51,18 @@ services:
       CSRF_COOKIE_SECURE: "FALSE"
       SESSION_COOKIE_SECURE: "FALSE"
       ACCOUNT_DEFAULT_HTTP_PROTOCOL: "http"
+      # Optional SMTP (review F1). Accounts are usable without e-mail
+      # confirmation because ACCOUNT_EMAIL_VERIFICATION defaults to
+      # "optional". Uncomment and fill these entries to enable password-reset
+      # and confirmation e-mail. They are deliberately not active by default:
+      # the package has no mail server credentials.
+      # EMAIL_BACKEND: "SMTP"
+      # SMTP_HOST: "smtp.example.com"
+      # SMTP_PORT: "587"
+      # SMTP_USER: "pdfding@example.com"
+      # SMTP_PASSWORD: "change-me"
+      # SMTP_USE_TLS: "TRUE"
+      # EMAIL_ADDRESS: "pdfding@example.com"
     volumes:
       - /Volume1/DockerAppData/pdfdingdocker/db:/home/nonroot/pdfding/db
       - /Volume1/DockerAppData/pdfdingdocker/media:/home/nonroot/pdfding/media
@@ -57,6 +72,13 @@ services:
       timeout: 10s
       retries: 3
       start_period: 30s
+    # Review S3: bound the json-file log so a long-running instance cannot
+    # fill the system volume.
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
 
 # TOS App Center web metadata (must be the last block of the file):
 # web.port is the published host port above, protocol is http.
